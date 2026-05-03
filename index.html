@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espresso Machine Anatomy — Interactive Cutaway Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="steamCanvas" class="steam-canvas" aria-hidden="true"></canvas>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="masthead__inner">
+      <div class="masthead__brand">
+        <div class="masthead__icon" aria-hidden="true">☕</div>
+        <div>
+          <p class="masthead__kicker">Interactive Anatomy · Cutaway &amp; Exploded Views</p>
+          <h1 class="masthead__title">Espresso Machine <em>Anatomy</em></h1>
+        </div>
+      </div>
+      <div class="masthead__metrics" id="heroMetrics"></div>
+      <div class="masthead__actions">
+        <button class="btn btn--espresso" id="startBrew" type="button">Run Brew Cycle</button>
+        <button class="btn btn--ghost" id="startTour" type="button">Guided Tour</button>
+        <button class="btn btn--ghost" id="resetAll" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="parts-rail" aria-label="Component navigation">
+    <div class="parts-rail__scroll" id="partsRail"></div>
+  </nav>
+
+  <div class="dashboard">
+    <aside class="parts-panel">
+      <h2 class="panel-title">Component Index</h2>
+      <div class="parts-list" id="partsList"></div>
+
+      <div class="brew-console">
+        <h2 class="panel-title">Brew Simulator</h2>
+        <div class="gauge-row">
+          <div class="gauge">
+            <canvas id="pressureGauge" width="120" height="120"></canvas>
+            <span class="gauge__label">Pressure</span>
+            <span class="gauge__val" id="pressureVal">0 bar</span>
+          </div>
+          <div class="gauge">
+            <canvas id="tempGauge" width="120" height="120"></canvas>
+            <span class="gauge__label">Temperature</span>
+            <span class="gauge__val" id="tempVal">25°C</span>
+          </div>
+        </div>
+        <label class="slider-label" for="brewSlider">Extraction progress</label>
+        <input type="range" id="brewSlider" class="brew-slider" min="0" max="100" value="0" />
+        <div class="brew-phases" id="brewPhases"></div>
+        <button class="btn btn--espresso btn--block" id="stepBrew" type="button">Advance Phase</button>
+      </div>
+    </aside>
+
+    <section class="machine-stage">
+      <div class="stage-toolbar">
+        <div class="view-tabs" role="tablist">
+          <button class="view-tab view-tab--active" data-view="cutaway" type="button">Cutaway</button>
+          <button class="view-tab" data-view="exploded" type="button">Exploded</button>
+          <button class="view-tab" data-view="flow" type="button">Water Flow</button>
+        </div>
+        <div class="stage-toggles">
+          <label class="toggle"><input type="checkbox" id="toggleSteam" checked /><span>Steam</span></label>
+          <label class="toggle"><input type="checkbox" id="toggleFlow" checked /><span>Flow paths</span></label>
+          <label class="toggle"><input type="checkbox" id="toggleLabels" checked /><span>Labels</span></label>
+        </div>
+      </div>
+
+      <div class="stage-canvas view-pane view-pane--active" id="paneCutaway">
+        <svg class="machine-svg" viewBox="0 0 1000 720" role="img" aria-labelledby="machineTitle">
+          <title id="machineTitle">Semi-automatic espresso machine cutaway diagram</title>
+          <defs id="svgDefs"></defs>
+          <rect width="1000" height="720" fill="url(#stageBg)" rx="20"/>
+          <g id="machineFrame" class="frame-layer"></g>
+          <g id="flowPaths" class="flow-layer"></g>
+          <g id="machineParts" class="parts-layer"></g>
+          <g id="steamPlumes" class="steam-layer"></g>
+          <g id="waterDrops" class="drops-layer"></g>
+          <g id="partLabels" class="labels-layer"></g>
+          <g id="calloutLines" class="callout-layer"></g>
+        </svg>
+      </div>
+
+      <div class="stage-canvas view-pane" id="paneExploded">
+        <div class="exploded-grid" id="explodedGrid"></div>
+      </div>
+
+      <div class="stage-canvas view-pane" id="paneFlow">
+        <canvas id="flowCanvas" height="520" aria-label="Water flow schematic animation"></canvas>
+      </div>
+
+      <div class="stage-status" id="stageStatus">Select a component or run the brew cycle</div>
+    </section>
+
+    <aside class="inspector">
+      <div class="inspector__tabs" role="tablist">
+        <button class="inspector__tab inspector__tab--active" data-tab="overview" type="button">Overview</button>
+        <button class="inspector__tab" data-tab="specs" type="button">Specs</button>
+        <button class="inspector__tab" data-tab="science" type="button">Science</button>
+        <button class="inspector__tab" data-tab="maintenance" type="button">Care</button>
+        <button class="inspector__tab" data-tab="troubleshoot" type="button">Debug</button>
+        <button class="inspector__tab" data-tab="facts" type="button">History</button>
+      </div>
+
+      <div class="inspector__body" id="tabOverview">
+        <span class="inspector__tag" id="partBadge">Select a part</span>
+        <h2 class="inspector__heading" id="partTitle">Inside the Machine</h2>
+        <p class="inspector__role" id="partRole"></p>
+        <p class="inspector__text" id="partDescription">
+          A semi-automatic espresso machine transforms water into concentrated coffee through precise pressure, temperature, and timing. Explore each component to see how they work together.
+        </p>
+        <div class="stat-grid" id="partStats"></div>
+        <div id="relatedBlock" hidden>
+          <h3 class="mini-head">Works With</h3>
+          <div class="chip-row" id="relatedChips"></div>
+        </div>
+        <div id="tipsBlock" hidden>
+          <h3 class="mini-head">Pro Tips</h3>
+          <ul class="tip-list" id="tipList"></ul>
+        </div>
+      </div>
+
+      <div class="inspector__body inspector__body--hidden" id="tabSpecs">
+        <h2 class="inspector__heading">Technical Specs</h2>
+        <div class="spec-table" id="specTable"></div>
+      </div>
+
+      <div class="inspector__body inspector__body--hidden" id="tabScience">
+        <h2 class="inspector__heading">Extraction Science</h2>
+        <p class="inspector__text" id="scienceIntro">Pressure and temperature drive solubles from coffee grounds into your cup.</p>
+        <canvas id="extractionChart" height="220"></canvas>
+        <div class="science-cards" id="scienceCards"></div>
+      </div>
+
+      <div class="inspector__body inspector__body--hidden" id="tabMaintenance">
+        <h2 class="inspector__heading">Maintenance Schedule</h2>
+        <div class="maint-list" id="maintList"></div>
+      </div>
+
+      <div class="inspector__body inspector__body--hidden" id="tabTroubleshoot">
+        <h2 class="inspector__heading">Common Issues</h2>
+        <div class="debug-list" id="debugList"></div>
+      </div>
+
+      <div class="inspector__body inspector__body--hidden" id="tabFacts">
+        <h2 class="inspector__heading">Espresso Timeline</h2>
+        <ol class="history-list" id="historyList"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <section class="analytics-deck">
+    <article class="deck-card deck-card--hero">
+      <h3 class="deck-card__title">Live Extraction Profile</h3>
+      <p class="deck-card__sub">Pressure &amp; flow rate over a standard 30-second shot</p>
+      <canvas id="profileChart" height="300"></canvas>
+    </article>
+
+    <article class="deck-card">
+      <h3 class="deck-card__title">Component Heat Map</h3>
+      <canvas id="heatChart" height="260"></canvas>
+    </article>
+
+    <article class="deck-card">
+      <h3 class="deck-card__title">Water Journey</h3>
+      <div class="journey-steps" id="journeySteps"></div>
+    </article>
+
+    <article class="deck-card deck-card--wide">
+      <h3 class="deck-card__title">Machine Types Compared</h3>
+      <div class="compare-matrix" id="compareMatrix"></div>
+    </article>
+
+    <article class="deck-card deck-card--wide">
+      <h3 class="deck-card__title">Anatomy Layers — Stacked View</h3>
+      <div class="layer-stack" id="layerStack"></div>
+    </article>
+
+    <article class="deck-card">
+      <h3 class="deck-card__title">Shot Variables</h3>
+      <div class="variable-sliders" id="variableSliders"></div>
+      <p class="shot-readout" id="shotReadout"></p>
+    </article>
+  </section>
+
+  <footer class="footer">
+    <p>Simplified educational model · Always follow manufacturer safety guidelines</p>
+  </footer>
+
+  <div class="tour-toast" id="tourToast" hidden role="status"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
